@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "Sigil": {
+      "title": "Sigil",
+      "description": "A user-crafted Chaos Magick sigil generated via Spare letter-reduction and sacred geometry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the practitioner who created this sigil."
+        },
+        "intent": {
+          "type": "string",
+          "description": "Original statement of intent (1-240 characters)."
+        },
+        "reducedLetters": {
+          "type": "string",
+          "description": "Reduced unique glyph string produced by the Spare reduction engine."
+        },
+        "style": {
+          "type": "string",
+          "enum": ["CHAOSPHERE", "KAMEA", "WITCHCRAFT"],
+          "description": "Geometric rendering style of the sigil."
+        },
+        "inkColor": {
+          "type": "string",
+          "enum": ["GOLD", "CRIMSON", "AMETHYST", "SILVER"],
+          "description": "Ritual ink palette used for rendering."
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Deterministic geometry variation seed (0-999999)."
+        },
+        "showOuterRing": {
+          "type": "boolean",
+          "description": "Whether the outer Chaosphere containment ring is enabled."
+        },
+        "charged": {
+          "type": "boolean",
+          "description": "Whether the practitioner has charged/activated this sigil."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional ritual notes or firing reflections (0-500 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "intent",
+        "reducedLetters",
+        "style",
+        "inkColor",
+        "seed",
+        "showOuterRing",
+        "charged",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Servitor": {
+      "title": "Servitor",
+      "description": "A user-created astral construct (benevolent or malevolent cautionary) tracked with Law of Threefold safeguards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the practitioner."
+        },
+        "name": {
+          "type": "string",
+          "description": "Construct name (2-80 characters)."
+        },
+        "polarity": {
+          "type": "string",
+          "enum": ["BENEVOLENT", "MALEVOLENT"],
+          "description": "Ethical polarity of the servitor construct."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Specific directive and operational bounds (5-400 characters)."
+        },
+        "sustenance": {
+          "type": "string",
+          "description": "Energy or ritual feeding protocol (2-200 characters)."
+        },
+        "vessel": {
+          "type": "string",
+          "description": "Physical or symbolic anchor / vessel (2-150 characters)."
+        },
+        "dissolutionTrigger": {
+          "type": "string",
+          "description": "Kill-switch / decommissioning condition (2-250 characters)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "DORMANT", "DISSOLVED"],
+          "description": "Lifecycle status; DISSOLVED is terminal."
+        },
+        "energyLevel": {
+          "type": "integer",
+          "description": "Current charge/resonance level from 0 to 100."
+        },
+        "feedCount": {
+          "type": "integer",
+          "description": "Total number of recorded feeding/anchoring sessions."
+        },
+        "threefoldAcknowledged": {
+          "type": "boolean",
+          "description": "Explicit practitioner acknowledgment of the Law of Threefold warning."
+        },
+        "lastLogNote": {
+          "type": "string",
+          "description": "Latest dashboard observation note (0-300 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "polarity",
+        "purpose",
+        "sustenance",
+        "vessel",
+        "dissolutionTrigger",
+        "status",
+        "energyLevel",
+        "feedCount",
+        "threefoldAcknowledged",
+        "lastLogNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sigils/{sigilId}": {
+      "schema": { "$ref": "#/entities/Sigil" },
+      "description": "User-scoped Chaos Magick sigil archive."
+    },
+    "/users/{userId}/servitors/{servitorId}": {
+      "schema": { "$ref": "#/entities/Servitor" },
+      "description": "User-scoped active and dissolved servitors tracked on the dashboard."
+    }
+  }
+}

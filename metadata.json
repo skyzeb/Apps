@@ -1,0 +1,6 @@
+{
+  "name": "Chaos Grimoire",
+  "description": "An in-depth Chaos Magick and Chaos Witchcraft compendium, sigil generator, and servitor workshop by Maldeviur Group (Pty) Ltd.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

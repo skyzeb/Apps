@@ -1,0 +1,124 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidSigil(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.intent is string && data.intent.size() >= 1 && data.intent.size() <= 240 &&
+             data.reducedLetters is string && data.reducedLetters.size() >= 1 && data.reducedLetters.size() <= 60 &&
+             data.style is string && data.style in ['CHAOSPHERE', 'KAMEA', 'WITCHCRAFT'] &&
+             data.inkColor is string && data.inkColor in ['GOLD', 'CRIMSON', 'AMETHYST', 'SILVER'] &&
+             data.seed is int && data.seed >= 0 && data.seed <= 999999 &&
+             data.showOuterRing is bool &&
+             data.charged is bool &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServitor(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.polarity is string && data.polarity in ['BENEVOLENT', 'MALEVOLENT'] &&
+             data.purpose is string && data.purpose.size() >= 5 && data.purpose.size() <= 400 &&
+             data.sustenance is string && data.sustenance.size() >= 2 && data.sustenance.size() <= 200 &&
+             data.vessel is string && data.vessel.size() >= 2 && data.vessel.size() <= 150 &&
+             data.dissolutionTrigger is string && data.dissolutionTrigger.size() >= 2 && data.dissolutionTrigger.size() <= 250 &&
+             data.status is string && data.status in ['ACTIVE', 'DORMANT', 'DISSOLVED'] &&
+             data.energyLevel is int && data.energyLevel >= 0 && data.energyLevel <= 100 &&
+             data.feedCount is int && data.feedCount >= 0 && data.feedCount <= 100000 &&
+             data.threefoldAcknowledged is bool && data.threefoldAcknowledged == true &&
+             data.lastLogNote is string && data.lastLogNote.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/sigils/{sigilId} {
+      allow get: if isOwner(userId) && isValidId(sigilId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sigilId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'intent', 'reducedLetters', 'style', 'inkColor',
+                         'seed', 'showOuterRing', 'charged', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'intent', 'reducedLetters', 'style', 'inkColor',
+                         'seed', 'showOuterRing', 'charged', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSigil(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(sigilId) &&
+                       isValidSigil(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['charged', 'notes', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(sigilId);
+    }
+
+    match /users/{userId}/servitors/{servitorId} {
+      allow get: if isOwner(userId) && isValidId(servitorId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(servitorId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'polarity', 'purpose', 'sustenance', 'vessel',
+                         'dissolutionTrigger', 'status', 'energyLevel', 'feedCount',
+                         'threefoldAcknowledged', 'lastLogNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'polarity', 'purpose', 'sustenance', 'vessel',
+                         'dissolutionTrigger', 'status', 'energyLevel', 'feedCount',
+                         'threefoldAcknowledged', 'lastLogNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidServitor(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(servitorId) &&
+                       isValidServitor(incoming(), userId) &&
+                       existing().status != 'DISSOLVED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().polarity == existing().polarity &&
+                       incoming().threefoldAcknowledged == existing().threefoldAcknowledged &&
+                       (
+                         (incoming().status in ['ACTIVE', 'DORMANT'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'energyLevel', 'feedCount', 'lastLogNote', 'updatedAt'])) ||
+                         (incoming().status == 'DISSOLVED' &&
+                          incoming().energyLevel == 0 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'energyLevel', 'lastLogNote', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(servitorId);
+    }
+  }
+}
